@@ -1,0 +1,17 @@
+{
+  "name": "ApnaSarkariResult",
+  "short_name": "Apna Result",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f6f8",
+  "theme_color": "#c7192d",
+  "description": "सरकारी नौकरी, रिजल्ट और परीक्षा अपडेट",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

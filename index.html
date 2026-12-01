@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#c7192d"><meta name="description" content="ApnaSarkariResult Android app">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<title>ApnaSarkariResult</title><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo">ASR</div><div><b>ApnaSarkariResult</b><small>सरकारी नौकरी की जानकारी</small></div></div>
+  <button class="bell" id="notifyBtn" aria-label="Notifications">♧</button>
+</header>
+<main>
+  <section class="welcome">
+    <span class="eyebrow">आपका करियर, आपकी तैयारी</span>
+    <h1>नौकरी की हर अपडेट<br><em>अब एक जगह</em></h1>
+    <p>Latest Jobs, Results, Admit Cards और Exam Preparation</p>
+    <label class="search"><span>⌕</span><input id="search" placeholder="नौकरी या परीक्षा खोजें…"></label>
+  </section>
+  <section class="quick">
+    <button data-cat="Latest Job"><span>📢</span>Latest Jobs</button>
+    <button data-cat="Result"><span>🏆</span>Results</button>
+    <button data-cat="Admit Card"><span>🎫</span>Admit Card</button>
+    <button data-cat="Answer Key"><span>📝</span>Answer Key</button>
+    <button data-cat="Admission"><span>📚</span>Admission</button>
+    <button data-cat="Syllabus"><span>📋</span>Syllabus</button>
+  </section>
+  <section class="tests">
+    <div><span class="eyebrow">अपनी तैयारी जाँचें</span><h2>Quiz & Test Zone</h2><p>Practice और Live Test जल्द उपलब्ध होंगे।</p></div>
+    <div class="test-actions"><button class="practice" id="practiceBtn">Practice Test</button><button class="live" id="liveBtn">Live Test</button></div>
+  </section>
+  <section class="updates">
+    <div class="section-title"><div><span class="eyebrow">ताज़ा जानकारी</span><h2 id="listTitle">Latest Updates</h2></div><span class="live-dot">LIVE</span></div>
+    <div id="status" class="status">अपडेट लोड हो रही हैं…</div>
+    <div id="cards" class="cards"></div>
+  </section>
+  <p class="disclaimer">ApnaSarkariResult एक स्वतंत्र सूचना पोर्टल है। आवेदन से पहले आधिकारिक विभागीय वेबसाइट पर जानकारी जाँचें।</p>
+</main>
+<nav class="bottom">
+  <button class="active" data-view="home"><span>⌂</span>होम</button>
+  <button data-cat="Latest Job"><span>▤</span>नौकरियाँ</button>
+  <button data-view="tests"><span>✎</span>टेस्ट</button>
+  <button data-view="saved"><span>♡</span>Saved</button>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+</body></html>
