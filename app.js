@@ -22,6 +22,50 @@ let currentIndex = 0;
 let timerHandle = null;
 let secondsLeft = 0;
 let quizSubmitted = false;
+let savedQuizIds = readSavedQuizIds();
+let currentView = 'home';
+
+
+function readSavedQuizIds(){
+  try{return JSON.parse(localStorage.getItem('asr_saved_quizzes')||'[]').filter(x=>typeof x==='string')}catch(e){return []}
+}
+function persistSavedQuizIds(){
+  try{localStorage.setItem('asr_saved_quizzes',JSON.stringify(savedQuizIds))}catch(e){alert('इस फोन में Saved सूची सेव नहीं हो पाई।')}
+}
+function toggleSavedQuiz(q){
+  const id=String(q.id);
+  if(savedQuizIds.includes(id)) savedQuizIds=savedQuizIds.filter(x=>x!==id);
+  else savedQuizIds.push(id);
+  persistSavedQuizIds();
+  if(currentView==='saved') loadSavedQuizzes();
+  else loadQuizzes();
+}
+function makeQuizCard(q){
+  const card=document.createElement('article');card.className='quiz-card';
+  const top=document.createElement('div');top.className='quiz-card-top';
+  const pill=document.createElement('span');pill.className='pill';pill.textContent=typeLabel(q.quiz_type);top.append(pill);
+  const duration=document.createElement('span');duration.className='duration';duration.textContent=`${Number(q.duration_minutes)||20} मिनट`;top.append(duration);
+  const h=document.createElement('h3');h.textContent=q.title||typeLabel(q.quiz_type);
+  const meta=document.createElement('p');meta.className='quiz-card-meta';
+  meta.textContent=q.quiz_type==='live'?(formatDate(q.start_at)||'Live Test'):(q.quiz_date?`तारीख: ${q.quiz_date}`:'अपनी तैयारी जाँचें');
+  const actions=document.createElement('div');actions.className='quiz-card-actions';
+  const btn=document.createElement('button');btn.className='primary-btn';btn.textContent='टेस्ट शुरू करें';btn.addEventListener('click',()=>startQuiz(q));
+  const save=document.createElement('button');save.type='button';save.className='save-quiz-btn';
+  const isSaved=savedQuizIds.includes(String(q.id));save.textContent=isSaved?'♥ Saved':'♡ Save';save.setAttribute('aria-pressed',String(isSaved));
+  save.addEventListener('click',()=>toggleSavedQuiz(q));
+  actions.append(btn,save);card.append(top,h,meta,actions);return card;
+}
+async function loadSavedQuizzes(){
+  quizStatus.textContent='Saved टेस्ट लोड हो रहे हैं…';quizList.replaceChildren();
+  if(!savedQuizIds.length){quizStatus.textContent='अभी कोई टेस्ट Saved नहीं है। टेस्ट कार्ड पर ♡ Save दबाएँ।';return}
+  try{
+    const {data,error}=await client.from('quizzes').select('id,title,quiz_type,quiz_date,start_at,end_at,duration_minutes,status,created_at').in('id',savedQuizIds).eq('status','published');
+    if(error)throw error;
+    const items=(data||[]).filter(q=>q.quiz_type==='practice'||quizIsAvailable(q));
+    if(!items.length){quizStatus.textContent='आपके Saved टेस्ट अभी उपलब्ध नहीं हैं।';return}
+    quizStatus.textContent=`${items.length} Saved टेस्ट`;items.forEach(q=>quizList.append(makeQuizCard(q)));
+  }catch(e){quizStatus.textContent='Saved टेस्ट लोड नहीं हो पाए। इंटरनेट कनेक्शन जाँचें।';console.error(e)}
+}
 
 function safeLink(parent,label,value){
   if(!value)return;
@@ -90,16 +134,7 @@ async function loadQuizzes(){
     }
     quizStatus.textContent=`${items.length} टेस्ट उपलब्ध`;
     items.forEach(q=>{
-      const card=document.createElement('article');card.className='quiz-card';
-      const top=document.createElement('div');top.className='quiz-card-top';
-      const pill=document.createElement('span');pill.className='pill';pill.textContent=typeLabel(q.quiz_type);top.append(pill);
-      const duration=document.createElement('span');duration.className='duration';duration.textContent=`${Number(q.duration_minutes)||20} मिनट`;top.append(duration);
-      const h=document.createElement('h3');h.textContent=q.title||typeLabel(q.quiz_type);
-      const meta=document.createElement('p');meta.className='quiz-card-meta';
-      meta.textContent=q.quiz_type==='live'?(formatDate(q.start_at)||'Live Test'):(q.quiz_date?`तारीख: ${q.quiz_date}`:'अपनी तैयारी जाँचें');
-      const btn=document.createElement('button');btn.className='primary-btn';btn.textContent='टेस्ट शुरू करें';
-      btn.addEventListener('click',()=>startQuiz(q));
-      card.append(top,h,meta,btn);quizList.append(card);
+      quizList.append(makeQuizCard(q));
     });
   }catch(e){
     quizStatus.textContent='क्विज़ लोड नहीं हो पाए। Supabase SQL और public read policies जाँचें।';
@@ -206,25 +241,29 @@ document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()
   document.querySelector('.updates').scrollIntoView({behavior:'smooth'});
 }));
 function setMainView(view){
-  const isTests=view==='tests';
-  document.body.classList.toggle('tests-page',isTests);
-  document.querySelectorAll('.home-only').forEach(el=>el.classList.toggle('hidden',isTests));
-  quizZone.classList.remove('hidden');
+  currentView=view;
+  const isHome=view==='home';
+  const isSaved=view==='saved';
+  document.body.classList.toggle('tests-page',view==='tests');
+  document.body.classList.toggle('saved-page',isSaved);
+  document.querySelectorAll('.home-only').forEach(el=>el.classList.toggle('hidden',!isHome));
+  quizZone.classList.toggle('hidden',isHome);
   document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
-  if(isTests){
-    showPanel('list');
-    activeQuizType='practice';
+  document.getElementById('testPageTitle').textContent=isSaved?'Saved टेस्ट':'टेस्ट सेंटर';
+  document.getElementById('testPageSubtitle').textContent=isSaved?'आपके सेव किए हुए टेस्ट':'अपनी तैयारी के अनुसार टेस्ट चुनें';
+  document.querySelector('.quiz-heading').classList.toggle('hidden',isSaved);
+  document.getElementById('quizTabs').classList.toggle('hidden',isSaved);
+  if(isSaved){showPanel('list');loadSavedQuizzes();}
+  else if(view==='tests'){
+    showPanel('list');activeQuizType='practice';
     document.querySelectorAll('[data-quiz-type]').forEach(b=>b.classList.toggle('active',b.dataset.quizType===activeQuizType));
     loadQuizzes();
-  }else{
-    activeCategory=null;renderUpdates();
-  }
+  }else{activeCategory=null;renderUpdates();}
   window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
   const v=b.dataset.view;
-  if(v==='tests'||v==='home'){setMainView(v);return}
-  if(v==='saved')alert('Saved Updates सुविधा अगले अपडेट में जोड़ी जाएगी।');
+  if(v==='tests'||v==='home'||v==='saved'){setMainView(v);return}
 }));
 document.getElementById('backHomeFromTests').addEventListener('click',()=>setMainView('home'));
 document.querySelectorAll('[data-quiz-type]').forEach(b=>b.addEventListener('click',()=>{

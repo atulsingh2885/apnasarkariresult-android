@@ -86,3 +86,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .test-page-heading p{font-size:12px;color:var(--muted);margin:0}
 body.tests-page .test-page-heading{display:block}
 body.tests-page #quizZone{margin-top:16px;min-height:calc(100vh - 170px)}
+.quiz-card-actions{display:flex;gap:8px;margin-top:10px}
+.quiz-card-actions .primary-btn{margin-top:0;flex:1}
+.save-quiz-btn{border:1px solid #eadde0;background:#fff7f8;color:var(--red);border-radius:10px;padding:10px 12px;font-size:12px;font-weight:800;min-width:88px}
+.save-quiz-btn[aria-pressed="true"]{background:#ffe8eb;border-color:#f2bdc4}
