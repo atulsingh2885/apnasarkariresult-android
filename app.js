@@ -147,6 +147,14 @@ function showPanel(panel){
   resultPanel.classList.toggle('hidden',panel!=='result');
 }
 async function startQuiz(q){
+    if(q.quiz_type==='live' && !currentUser){
+    previousAuthScreen='app';
+    document.getElementById('appContent')?.classList.add('hidden');
+    showAuthScreen('signin');
+    alert('Live Test देने के लिए पहले Login करें।');
+    return;
+  }
+  
   quizStatus.textContent='प्रश्न लोड हो रहे हैं…';
   try{
     const {data,error}=await client.from('quiz_questions')
@@ -289,3 +297,266 @@ document.getElementById('homeBrand').addEventListener('click',e=>{e.preventDefau
 document.getElementById('notifyBtn').addEventListener('click',()=>alert('Push Notifications को Firebase सेटअप के बाद सक्रिय करेंगे।'));
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 loadUpdates();loadQuizzes();
+// ===== AUTHENTICATION & STUDENT PROFILE =====
+
+let currentUser = null;
+let previousAuthScreen = 'welcome';
+
+function showAuthScreen(screen){
+  const screens = {
+    welcome: 'authWelcome',
+    signup: 'signUpPanel',
+    signin: 'signInPanel',
+    forgot: 'forgotPanel',
+    profile: 'profilePanel'
+  };
+
+  Object.values(screens).forEach(id=>{
+    document.getElementById(id)?.classList.add('hidden');
+  });
+
+  document.getElementById(screens[screen])?.classList.remove('hidden');
+}
+
+function showAppContent(){
+  document.getElementById('appContent')?.classList.remove('hidden');
+  showAuthScreen('welcome');
+}
+
+function updateAuthHeader(){
+  const loggedIn = !!currentUser;
+
+  document.getElementById('headerSignIn')?.classList.toggle('hidden',loggedIn);
+  document.getElementById('headerSignUp')?.classList.toggle('hidden',loggedIn);
+  document.getElementById('headerProfile')?.classList.toggle('hidden',!loggedIn);
+}
+
+async function updateAuthUI(user){
+  currentUser = user || null;
+  updateAuthHeader();
+
+  if(currentUser){
+    document.getElementById('appContent')?.classList.remove('hidden');
+    showAuthScreen('welcome');
+  }else{
+    document.getElementById('appContent')?.classList.add('hidden');
+    showAuthScreen('welcome');
+  }
+}
+
+async function loadStudentProfile(){
+  if(!currentUser)return;
+
+  document.getElementById('profileName').textContent =
+    currentUser.user_metadata?.full_name || 'Student';
+
+  document.getElementById('profileEmail').textContent =
+    currentUser.email || '—';
+
+  const history = document.getElementById('attemptHistory');
+  history.replaceChildren();
+
+  const {data,error} = await client
+    .from('quiz_attempts')
+    .select('id,score,total_marks,correct_count,total_questions,created_at,quizzes(title)')
+    .order('created_at',{ascending:false});
+
+  if(error){
+    history.textContent='Attempt History लोड नहीं हो पाई।';
+    console.error(error);
+    return;
+  }
+
+  const attempts = data || [];
+
+  document.getElementById('profileTotalTests').textContent =
+    String(attempts.length);
+
+  const totalScore = attempts.reduce((sum,item)=>
+    sum + Number(item.score || 0),0);
+
+  document.getElementById('profileTotalScore').textContent =
+    String(totalScore);
+
+  if(!attempts.length){
+    history.textContent='अभी कोई टेस्ट Attempt नहीं किया गया है।';
+    return;
+  }
+
+  attempts.forEach((item,index)=>{
+    const card=document.createElement('div');
+    card.className='attempt-item';
+
+    const title=document.createElement('strong');
+    title.textContent=item.quizzes?.title || 'Quiz Test';
+
+    const score=document.createElement('p');
+    score.textContent=`स्कोर: ${item.score} / ${item.total_marks}`;
+
+    const date=document.createElement('p');
+    date.textContent=new Date(item.created_at).toLocaleString('hi-IN');
+
+    card.append(title,score,date);
+    history.append(card);
+  });
+}
+
+// Sign Up
+document.getElementById('signUpForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();
+
+  const name=document.getElementById('signUpName').value.trim();
+  const email=document.getElementById('signUpEmail').value.trim();
+  const password=document.getElementById('signUpPassword').value;
+
+  if(!name || !email || !password){
+    alert('सभी जानकारी भरें।');
+    return;
+  }
+
+  const {data,error}=await client.auth.signUp({
+    email,
+    password,
+    options:{data:{full_name:name}}
+  });
+
+  if(error){
+    alert(error.message);
+    return;
+  }
+
+  if(data.session){
+    await updateAuthUI(data.user);
+    alert('Sign Up सफल हुआ!');
+  }else{
+    alert('आपका अकाउंट बन गया है। Email पर आए verification link से पुष्टि करें, फिर Login करें।');
+    showAuthScreen('signin');
+  }
+});
+
+// Sign In
+document.getElementById('signInForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();
+
+  const email=document.getElementById('signInEmail').value.trim();
+  const password=document.getElementById('signInPassword').value;
+
+  const {data,error}=await client.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if(error){
+    alert('Login नहीं हुआ: '+error.message);
+    return;
+  }
+
+  await updateAuthUI(data.user);
+  alert('Login सफल हुआ!');
+});
+
+// Forgot Password
+document.getElementById('forgotForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();
+
+  const email=document.getElementById('forgotEmail').value.trim();
+
+  const {error}=await client.auth.resetPasswordForEmail(email,{
+    redirectTo:window.location.origin+window.location.pathname
+  });
+
+  if(error){
+    alert(error.message);
+    return;
+  }
+
+  alert('Password reset link आपके Email पर भेज दिया गया है।');
+  showAuthScreen('signin');
+});
+
+// Welcome buttons
+document.getElementById('welcomeSignIn')?.addEventListener('click',()=>{
+  previousAuthScreen='welcome';
+  showAuthScreen('signin');
+});
+
+document.getElementById('welcomeSignUp')?.addEventListener('click',()=>{
+  previousAuthScreen='welcome';
+  showAuthScreen('signup');
+});
+
+document.getElementById('skipForNow')?.addEventListener('click',()=>{
+  document.getElementById('appContent')?.classList.remove('hidden');
+  showAuthScreen('welcome');
+});
+
+document.getElementById('headerSignIn')?.addEventListener('click',()=>{
+  previousAuthScreen='app';
+  document.getElementById('appContent')?.classList.add('hidden');
+  showAuthScreen('signin');
+});
+
+document.getElementById('headerSignUp')?.addEventListener('click',()=>{
+  previousAuthScreen='app';
+  document.getElementById('appContent')?.classList.add('hidden');
+  showAuthScreen('signup');
+});
+
+document.getElementById('headerProfile')?.addEventListener('click',async()=>{
+  showAuthScreen('profile');
+  await loadStudentProfile();
+});
+
+document.getElementById('goToSignIn')?.addEventListener('click',()=>showAuthScreen('signin'));
+document.getElementById('goToSignUp')?.addEventListener('click',()=>showAuthScreen('signup'));
+document.getElementById('forgotPassword')?.addEventListener('click',()=>showAuthScreen('forgot'));
+document.getElementById('backToSignIn')?.addEventListener('click',()=>showAuthScreen('signin'));
+
+document.getElementById('backFromSignUp')?.addEventListener('click',()=>{
+  showAuthScreen(previousAuthScreen==='app'?'welcome':'welcome');
+});
+
+document.getElementById('backFromSignIn')?.addEventListener('click',()=>{
+  if(previousAuthScreen==='app'){
+    document.getElementById('appContent')?.classList.remove('hidden');
+  }
+  showAuthScreen('welcome');
+});
+
+document.getElementById('profileBack')?.addEventListener('click',()=>{
+  document.getElementById('appContent')?.classList.remove('hidden');
+  showAuthScreen('welcome');
+});
+
+// Logout
+document.getElementById('logoutBtn')?.addEventListener('click',async()=>{
+  if(!confirm('क्या आप Logout करना चाहते हैं?'))return;
+
+  const {error}=await client.auth.signOut();
+
+  if(error){
+    alert(error.message);
+    return;
+  }
+
+  await updateAuthUI(null);
+  alert('Logout सफल हुआ।');
+});
+
+// Existing login session check
+async function initializeAuthentication(){
+  if(!client)return;
+
+  const {data,error}=await client.auth.getSession();
+
+  if(error)console.error(error);
+
+  await updateAuthUI(data?.session?.user || null);
+
+  client.auth.onAuthStateChange((event,session)=>{
+    currentUser=session?.user || null;
+    updateAuthHeader();
+  });
+}
+
+initializeAuthentication();
