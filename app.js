@@ -297,6 +297,8 @@ document.getElementById('homeBrand').addEventListener('click',e=>{e.preventDefau
 document.getElementById('notifyBtn').addEventListener('click',()=>alert('Push Notifications को Firebase सेटअप के बाद सक्रिय करेंगे।'));
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 loadUpdates();loadQuizzes();
+
+
 // ===== AUTHENTICATION & STUDENT PROFILE =====
 
 let currentUser = null;
@@ -318,14 +320,8 @@ function showAuthScreen(screen){
   document.getElementById(screens[screen])?.classList.remove('hidden');
 }
 
-function showAppContent(){
-  document.getElementById('appContent')?.classList.remove('hidden');
-  showAuthScreen('welcome');
-}
-
 function updateAuthHeader(){
   const loggedIn = !!currentUser;
-
   document.getElementById('headerSignIn')?.classList.toggle('hidden',loggedIn);
   document.getElementById('headerSignUp')?.classList.toggle('hidden',loggedIn);
   document.getElementById('headerProfile')?.classList.toggle('hidden',!loggedIn);
@@ -335,35 +331,12 @@ async function updateAuthUI(user){
   currentUser = user || null;
   updateAuthHeader();
 
-  const authScreens = [
-    'authWelcome',
-    'signUpPanel',
-    'signInPanel',
-    'forgotPanel',
-    'profilePanel'
-  ];
+  ['authWelcome','signUpPanel','signInPanel','forgotPanel','profilePanel']
+    .forEach(id=>document.getElementById(id)?.classList.add('hidden'));
 
-  authScreens.forEach(id=>{
-    document.getElementById(id)?.classList.add('hidden');
-  });
+  document.getElementById('appContent')?.classList.toggle('hidden',!currentUser);
 
-  if(currentUser){
-    document.getElementById('appContent')?.classList.remove('hidden');
-  }else{
-    document.getElementById('appContent')?.classList.add('hidden');
-    document.getElementById('authWelcome')?.classList.remove('hidden');
-  }
-}
-  currentUser = user || null;
-  updateAuthHeader();
-
-  if(currentUser){
-    document.getElementById('appContent')?.classList.remove('hidden');
-    showAuthScreen('welcome');
-  }else{
-    document.getElementById('appContent')?.classList.add('hidden');
-    showAuthScreen('welcome');
-  }
+  if(!currentUser) showAuthScreen('welcome');
 }
 
 async function loadStudentProfile(){
@@ -371,15 +344,13 @@ async function loadStudentProfile(){
 
   document.getElementById('profileName').textContent =
     currentUser.user_metadata?.full_name || 'Student';
-
   document.getElementById('profileEmail').textContent =
     currentUser.email || '—';
 
-  const history = document.getElementById('attemptHistory');
+  const history=document.getElementById('attemptHistory');
   history.replaceChildren();
 
-  const {data,error} = await client
-    .from('quiz_attempts')
+  const {data,error}=await client.from('quiz_attempts')
     .select('id,score,total_marks,correct_count,total_questions,created_at,quizzes(title)')
     .order('created_at',{ascending:false});
 
@@ -389,28 +360,24 @@ async function loadStudentProfile(){
     return;
   }
 
-  const attempts = data || [];
+  const attempts=data||[];
+  document.getElementById('profileTotalTests').textContent=String(attempts.length);
 
-  document.getElementById('profileTotalTests').textContent =
-    String(attempts.length);
-
-  const totalScore = attempts.reduce((sum,item)=>
-    sum + Number(item.score || 0),0);
-
-  document.getElementById('profileTotalScore').textContent =
-    String(totalScore);
+  document.getElementById('profileTotalScore').textContent=String(
+    attempts.reduce((sum,item)=>sum+Number(item.score||0),0)
+  );
 
   if(!attempts.length){
     history.textContent='अभी कोई टेस्ट Attempt नहीं किया गया है।';
     return;
   }
 
-  attempts.forEach((item,index)=>{
+  attempts.forEach(item=>{
     const card=document.createElement('div');
     card.className='attempt-item';
 
     const title=document.createElement('strong');
-    title.textContent=item.quizzes?.title || 'Quiz Test';
+    title.textContent=item.quizzes?.title||'Quiz Test';
 
     const score=document.createElement('p');
     score.textContent=`स्कोर: ${item.score} / ${item.total_marks}`;
@@ -431,27 +398,22 @@ document.getElementById('signUpForm')?.addEventListener('submit',async e=>{
   const email=document.getElementById('signUpEmail').value.trim();
   const password=document.getElementById('signUpPassword').value;
 
-  if(!name || !email || !password){
+  if(!name||!email||!password){
     alert('सभी जानकारी भरें।');
     return;
   }
 
   const {data,error}=await client.auth.signUp({
-    email,
-    password,
-    options:{data:{full_name:name}}
+    email,password,options:{data:{full_name:name}}
   });
 
-  if(error){
-    alert(error.message);
-    return;
-  }
+  if(error){alert(error.message);return;}
 
   if(data.session){
     await updateAuthUI(data.user);
     alert('Sign Up सफल हुआ!');
   }else{
-    alert('आपका अकाउंट बन गया है। Email पर आए verification link से पुष्टि करें, फिर Login करें।');
+    alert('अकाउंट बन गया है। Email पर आए verification link से पुष्टि करें, फिर Login करें।');
     showAuthScreen('signin');
   }
 });
@@ -463,15 +425,9 @@ document.getElementById('signInForm')?.addEventListener('submit',async e=>{
   const email=document.getElementById('signInEmail').value.trim();
   const password=document.getElementById('signInPassword').value;
 
-  const {data,error}=await client.auth.signInWithPassword({
-    email,
-    password
-  });
+  const {data,error}=await client.auth.signInWithPassword({email,password});
 
-  if(error){
-    alert('Login नहीं हुआ: '+error.message);
-    return;
-  }
+  if(error){alert('Login नहीं हुआ: '+error.message);return;}
 
   await updateAuthUI(data.user);
   alert('Login सफल हुआ!');
@@ -487,10 +443,7 @@ document.getElementById('forgotForm')?.addEventListener('submit',async e=>{
     redirectTo:window.location.origin+window.location.pathname
   });
 
-  if(error){
-    alert(error.message);
-    return;
-  }
+  if(error){alert(error.message);return;}
 
   alert('Password reset link आपके Email पर भेज दिया गया है।');
   showAuthScreen('signin');
@@ -507,11 +460,14 @@ document.getElementById('welcomeSignUp')?.addEventListener('click',()=>{
   showAuthScreen('signup');
 });
 
+// Skip for now
 document.getElementById('skipForNow')?.addEventListener('click',()=>{
   document.getElementById('appContent')?.classList.remove('hidden');
-  showAuthScreen('welcome');
+  ['authWelcome','signUpPanel','signInPanel','forgotPanel','profilePanel']
+    .forEach(id=>document.getElementById(id)?.classList.add('hidden'));
 });
 
+// Header buttons
 document.getElementById('headerSignIn')?.addEventListener('click',()=>{
   previousAuthScreen='app';
   document.getElementById('appContent')?.classList.add('hidden');
@@ -525,29 +481,37 @@ document.getElementById('headerSignUp')?.addEventListener('click',()=>{
 });
 
 document.getElementById('headerProfile')?.addEventListener('click',async()=>{
+  document.getElementById('appContent')?.classList.add('hidden');
   showAuthScreen('profile');
   await loadStudentProfile();
 });
 
+// Form navigation
 document.getElementById('goToSignIn')?.addEventListener('click',()=>showAuthScreen('signin'));
 document.getElementById('goToSignUp')?.addEventListener('click',()=>showAuthScreen('signup'));
 document.getElementById('forgotPassword')?.addEventListener('click',()=>showAuthScreen('forgot'));
 document.getElementById('backToSignIn')?.addEventListener('click',()=>showAuthScreen('signin'));
 
 document.getElementById('backFromSignUp')?.addEventListener('click',()=>{
-  showAuthScreen(previousAuthScreen==='app'?'welcome':'welcome');
+  if(previousAuthScreen==='app'){
+    document.getElementById('appContent')?.classList.remove('hidden');
+    showAuthScreen('welcome');
+    document.getElementById('authWelcome')?.classList.add('hidden');
+  }else showAuthScreen('welcome');
 });
 
 document.getElementById('backFromSignIn')?.addEventListener('click',()=>{
   if(previousAuthScreen==='app'){
     document.getElementById('appContent')?.classList.remove('hidden');
-  }
-  showAuthScreen('welcome');
+    showAuthScreen('welcome');
+    document.getElementById('authWelcome')?.classList.add('hidden');
+  }else showAuthScreen('welcome');
 });
 
 document.getElementById('profileBack')?.addEventListener('click',()=>{
   document.getElementById('appContent')?.classList.remove('hidden');
   showAuthScreen('welcome');
+  document.getElementById('authWelcome')?.classList.add('hidden');
 });
 
 // Logout
@@ -555,11 +519,7 @@ document.getElementById('logoutBtn')?.addEventListener('click',async()=>{
   if(!confirm('क्या आप Logout करना चाहते हैं?'))return;
 
   const {error}=await client.auth.signOut();
-
-  if(error){
-    alert(error.message);
-    return;
-  }
+  if(error){alert(error.message);return;}
 
   await updateAuthUI(null);
   alert('Logout सफल हुआ।');
@@ -570,15 +530,21 @@ async function initializeAuthentication(){
   if(!client)return;
 
   const {data,error}=await client.auth.getSession();
-
   if(error)console.error(error);
 
-  await updateAuthUI(data?.session?.user || null);
+  await updateAuthUI(data?.session?.user||null);
 
   client.auth.onAuthStateChange((event,session)=>{
-    currentUser=session?.user || null;
+    currentUser=session?.user||null;
     updateAuthHeader();
   });
 }
 
 initializeAuthentication();
+
+
+
+
+
+
+    
