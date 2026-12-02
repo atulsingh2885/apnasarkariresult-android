@@ -205,12 +205,28 @@ document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()
   activeCategory=b.dataset.cat;renderUpdates();
   document.querySelector('.updates').scrollIntoView({behavior:'smooth'});
 }));
+function setMainView(view){
+  const isTests=view==='tests';
+  document.body.classList.toggle('tests-page',isTests);
+  document.querySelectorAll('.home-only').forEach(el=>el.classList.toggle('hidden',isTests));
+  quizZone.classList.remove('hidden');
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  if(isTests){
+    showPanel('list');
+    activeQuizType='practice';
+    document.querySelectorAll('[data-quiz-type]').forEach(b=>b.classList.toggle('active',b.dataset.quizType===activeQuizType));
+    loadQuizzes();
+  }else{
+    activeCategory=null;renderUpdates();
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
   const v=b.dataset.view;
-  if(v==='tests'){quizZone.scrollIntoView({behavior:'smooth'});return}
-  if(v==='home'){activeCategory=null;renderUpdates();window.scrollTo({top:0,behavior:'smooth'})}
-  if(v==='saved')alert('Saved Updates सुविधा अगले अपडेट में जोड़ी जाएगी।')
+  if(v==='tests'||v==='home'){setMainView(v);return}
+  if(v==='saved')alert('Saved Updates सुविधा अगले अपडेट में जोड़ी जाएगी।');
 }));
+document.getElementById('backHomeFromTests').addEventListener('click',()=>setMainView('home'));
 document.querySelectorAll('[data-quiz-type]').forEach(b=>b.addEventListener('click',()=>{
   activeQuizType=b.dataset.quizType;
   document.querySelectorAll('[data-quiz-type]').forEach(x=>x.classList.toggle('active',x===b));
