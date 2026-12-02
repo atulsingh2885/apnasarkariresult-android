@@ -90,3 +90,130 @@ body.tests-page #quizZone{margin-top:16px;min-height:calc(100vh - 170px)}
 .quiz-card-actions .primary-btn{margin-top:0;flex:1}
 .save-quiz-btn{border:1px solid #eadde0;background:#fff7f8;color:var(--red);border-radius:10px;padding:10px 12px;font-size:12px;font-weight:800;min-width:88px}
 .save-quiz-btn[aria-pressed="true"]{background:#ffe8eb;border-color:#f2bdc4}
+
+
+/* Authentication and Student Profile */
+
+.auth-header{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+
+.auth-header button{
+  flex:0 0 auto;
+  padding:9px 11px;
+  font-size:11px;
+}
+
+.auth-panel{
+  background:#fff;
+  margin:18px 15px;
+  padding:22px 18px;
+  border-radius:18px;
+  box-shadow:0 4px 16px #1b123008;
+}
+
+.auth-panel h1{
+  font-size:25px;
+  margin:8px 0;
+  color:var(--red);
+}
+
+.auth-panel h2{
+  font-size:21px;
+  margin:4px 0 12px;
+}
+
+.auth-panel p{
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.6;
+}
+
+.auth-panel label{
+  display:block;
+  font-size:12px;
+  font-weight:750;
+  margin:13px 0 6px;
+}
+
+.auth-panel input{
+  display:block;
+  width:100%;
+  padding:13px;
+  border:1px solid #e5e2e7;
+  border-radius:10px;
+  outline:none;
+  font:inherit;
+  font-size:13px;
+  margin-bottom:10px;
+}
+
+.auth-panel input:focus{
+  border-color:var(--red);
+}
+
+.auth-panel form button{
+  margin-top:10px;
+}
+
+.text-btn{
+  border:0;
+  background:transparent;
+  color:var(--red);
+  font-weight:800;
+  font-size:12px;
+  padding:9px 4px;
+}
+
+.auth-panel .full-btn{
+  display:block;
+  margin-top:10px;
+}
+
+.profile-info{
+  background:#f8f6f7;
+  border-radius:12px;
+  padding:12px;
+  margin:14px 0;
+}
+
+.profile-info p{
+  margin:8px 0;
+  color:var(--dark);
+  overflow-wrap:anywhere;
+}
+
+#attemptHistory{
+  display:grid;
+  gap:9px;
+  margin:12px 0;
+}
+
+.attempt-item{
+  border:1px solid #eee;
+  border-radius:11px;
+  padding:12px;
+  font-size:12px;
+}
+
+.attempt-item strong{
+  display:block;
+  margin-bottom:5px;
+}
+
+@media(max-width:380px){
+  .brand b{font-size:13px}
+  .brand small{font-size:9px}
+  .auth-header{gap:3px}
+  .auth-header button{padding:8px;font-size:10px}
+}
+
+@media(min-width:650px){
+  .auth-panel{
+    max-width:500px;
+    margin:25px auto;
+    padding:26px;
+  }
+}
