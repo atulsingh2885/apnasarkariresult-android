@@ -335,6 +335,28 @@ async function updateAuthUI(user){
   currentUser = user || null;
   updateAuthHeader();
 
+  const authScreens = [
+    'authWelcome',
+    'signUpPanel',
+    'signInPanel',
+    'forgotPanel',
+    'profilePanel'
+  ];
+
+  authScreens.forEach(id=>{
+    document.getElementById(id)?.classList.add('hidden');
+  });
+
+  if(currentUser){
+    document.getElementById('appContent')?.classList.remove('hidden');
+  }else{
+    document.getElementById('appContent')?.classList.add('hidden');
+    document.getElementById('authWelcome')?.classList.remove('hidden');
+  }
+}
+  currentUser = user || null;
+  updateAuthHeader();
+
   if(currentUser){
     document.getElementById('appContent')?.classList.remove('hidden');
     showAuthScreen('welcome');
